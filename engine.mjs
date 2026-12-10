@@ -71,3 +71,56 @@ export function score(t,p){
  }
 }
 
+
+/** Project the draw from the same seeds and round rules used to schedule fixtures. */
+export function bracketView(room) {
+  if (room.phase === 'Registration' || room.format === 'League') return [];
+  const draw = { ...room };
+  start(draw);
+  function restoreScores() {
+    for (const match of draw.matches) {
+      const saved = room.matches[match.id - 1];
+      if (saved) Object.assign(match, { score: saved.score, winner: saved.winner });
+    }
+  }
+  restoreScores();
+  if (!draw.ties.length) advance(draw);
+  if (!draw.ties.length) return [];
+  const rounds = [];
+  function cards(ties) {
+    return ties.map(({a,b,ids}) => {
+      const games = ids.map(id => room.matches[id-1]).filter(Boolean);
+      const played = games.filter(m => m.score);
+      const goals = [0,0];
+      for (const m of played) {
+        const home = m.a === a ? 0 : 1;
+        goals[home] += m.score[0];
+        goals[1-home] += m.score[1];
+      }
+      const bye = !ids.length;
+      const done = played.length === ids.length;
+      const shootout = !bye && done && goals[0] === goals[1];
+      const winner = bye ? a ?? b : !done ? null : shootout ? games.at(-1).winner : goals[0]>goals[1] ? a : b;
+      return {a,b,goals:played.length ? goals : null,winner,bye,shootout,legs:ids.length,played:played.length};
+    });
+  }
+  let first = cards(draw.ties);
+  if (draw.phase === 'Playoffs') {
+    rounds.push({title:'Playoffs',cards:first});
+    first = draw.direct.map((a,i)=>({a,b:first[first.length-1-i].winner}));
+  }
+  let slots = first;
+  while (slots.length) {
+    const title = slots.length===1?'Final':slots.length===2?'Semifinals':slots.length===4?'Quarterfinals':'Round of '+slots.length*2;
+    const matches = room.matches.filter(m=>m.cup && m.stage===title);
+    const resolved = slots.map(slot=>{
+      const ids = matches.filter(m=>(m.a===slot.a && m.b===slot.b)||(m.a===slot.b && m.b===slot.a)).map(m=>m.id);
+      return ids.length ? cards([{...slot,ids}])[0] : slot;
+    });
+    rounds.push({title,cards:resolved});
+    if(slots.length===1) break;
+    slots=[];
+    for(let i=0;i<resolved.length;i+=2) slots.push({a:resolved[i].winner,b:resolved[i+1].winner});
+  }
+  return rounds;
+}
