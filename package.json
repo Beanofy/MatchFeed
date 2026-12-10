@@ -1,0 +1,1 @@
+{"name":"matchfeed","private":true,"type":"module","scripts":{"build":"node build.mjs","start":"node local.mjs","test":"node verify.mjs"}}
