@@ -23,3 +23,31 @@
   .sport { display: none; }
   .cards { grid-template-columns: 1fr; }
 }
+
+:root { color-scheme:dark; --bg:#0b1110; --surface:#141d1a; --raised:#1c2923; --line:#34433b; --ink:#eff5ed; --muted:#b0bfb3; --lime:#c0f872; }
+body {background:var(--bg);color:var(--ink)}
+header,.card,.panel,dialog {background:var(--surface);color:var(--ink);border-color:var(--line)}
+button,input,select {background:var(--raised);color:var(--ink);border-color:var(--line)}
+.primary,.tabs button.active {background:var(--lime);color:#152316;border-color:var(--lime)}
+.sport,small,.muted,.card p,.panel p,th {color:var(--muted)}
+.crumb,.name,.tag {color:#bded9f}
+.glyph,.result {background:#26382c;color:#c7edac}
+.row,td,th {border-color:var(--line)}
+#error {color:#ffa49c}
+.quiet {background:transparent}
+.draw {overflow:auto;display:flex;gap:32px;padding:0 3px 12px;scrollbar-color:#627b67 var(--surface)}
+.round {flex:0 0 204px;display:flex;flex-direction:column}
+.round h3 {position:sticky;top:0;background:var(--surface);margin:0;padding:8px 0 14px;color:var(--lime);font-size:16px;z-index:1}
+.pairings {flex:1;display:flex;flex-direction:column}
+.branch {flex:1;display:grid;align-items:center;min-height:108px;position:relative}
+.tie {border:1px solid #405447;background:#1b2821;border-radius:10px;overflow:hidden}
+.br-team {display:flex;gap:10px;justify-content:space-between;align-items:center;padding:5px 10px;line-height:1.25;min-height:32px}
+.br-team span {overflow-wrap:anywhere}
+.br-team + .br-team {border-top:1px solid var(--line)}
+.br-team.advanced {color:var(--lime);font-weight:700}
+.tie small {display:block;border-top:1px solid var(--line);padding:3px 10px;font-size:12px}
+.upper::after,.lower::after {content:"";position:absolute;left:100%;height:50%;width:15px;border-right:1px solid #789478}
+.upper::after {top:50%;border-top:1px solid #789478}
+.lower::after {bottom:50%;border-bottom:1px solid #789478}
+.round:has(.upper) + .round .branch::before {content:"";position:absolute;right:100%;top:50%;width:16px;border-top:1px solid #789478}
+@media(max-width:720px){.tabs {display:flex;flex-wrap:wrap}.tabs button {flex:1 0 auto;padding-inline:9px}.round {flex-basis:178px}}
