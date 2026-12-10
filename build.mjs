@@ -1,8 +1,8 @@
 import {readFile as read,writeFile as write,mkdir} from 'node:fs/promises';
 await mkdir('dist/server',{recursive:true});
 const engine=await read('engine.mjs','utf8'),api=(await read('api.mjs','utf8')).split('\n').slice(1).join('\n');
-const css=await read('style.css','utf8'),js=engine+'\n'+await read('client.js','utf8');
-const html=(await read('index.html','utf8')).replace('/*APP_CSS*/',()=>css).replace('/*APP_JS*/',()=>js);
+const css=await read('style.css','utf8'),js=engine+'\nconst onlineRequest=null;\n'+(await read('client.js','utf8')).replace(/^import .*;$/gm,'');
+const html=(await read('index.html','utf8')).replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>').replace('<script type="module" src="./client.js"></script>',()=>'<script type="module">'+js+'</script>');
 const manifest = {
   id: '/', name: 'MatchFeed', short_name: 'MatchFeed', start_url: '/', scope: '/',
   display: 'standalone', background_color: '#f4f6f1', theme_color: '#111e19',
