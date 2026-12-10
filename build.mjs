@@ -5,7 +5,7 @@ const css=await read('style.css','utf8'),js=engine+'\nconst onlineRequest=null;\
 const html=(await read('index.html','utf8')).replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>').replace('<script type="module" src="./client.js"></script>',()=>'<script type="module">'+js+'</script>');
 const manifest = {
   id: '/', name: 'MatchFeed', short_name: 'MatchFeed', start_url: '/', scope: '/',
-  display: 'standalone', background_color: '#f4f6f1', theme_color: '#111e19',
+  display: 'standalone', background_color: '#0b1110', theme_color: '#111e19',
   icons: [192,512].map(size => ({
     src: '/icon-'+size+'.png', sizes: size+'x'+size, type: 'image/png', purpose: 'any maskable'
   }))
