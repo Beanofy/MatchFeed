@@ -13,7 +13,7 @@ const teamName=n=>t.teams.find(x=>x.id===n)?.team||'Bye';
 function standings(ids){return '<table><thead><tr>'+['#','Team','P','W','D','L','GF','GA','GD','Pts'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+table(t,ids).map((r,i)=>'<tr>'+[i+1,teamName(r.id),r.p,r.w,r.d,r.l,r.gf,r.ga,r.gf-r.ga,r.pts].map(x=>'<td>'+e(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
 function room(){
  const open=t.phase==='Registration', tabs=['Teams','Standings','Fixtures','Results'];
- const acts=btn('Copy invite link','invite','primary')+(open?btn('Register team','join'):'');
+ const acts=btn('Share invite link','invite','primary')+(open?btn('Register team','join'):'');
  let content='';
  if(tab==='Teams')content=t.teams.map(x=>'<div class="line row"><div><strong>'+e(x.team)+'</strong><br><small>'+e(x.player)+'</small></div>'+(host?btn('Edit','team','',x.id):'')+'</div>').join('')||'<p>No teams yet. Register your team or share the invite link.</p>';
  if(tab==='Standings')content=open?'<p>The table opens when the host starts the tournament.</p>':t.format==='Knockout'?'<p>Follow the knockout rounds in Fixtures and Results.</p>':(t.pools.length?t.pools.map((p,i)=>'<h3>Group '+String.fromCharCode(65+i)+'</h3>'+standings(p)).join(''):standings())+'<small>Ranked by points, goal difference, goals scored, then registration order.</small>';
@@ -24,7 +24,7 @@ async function request(path,data){const res=await fetch('/api/'+path,{method:dat
 async function refresh(){const next=await request(id);if(!t||next.rev>=t.rev){t=next;saved[id]={...saved[id],name:t.name};localStorage.rooms=JSON.stringify(saved);room()}}
 async function change(op,data){const rev=t.rev;try{t=await request(id,{...data,op,rev});room()}catch(err){await refresh();throw err}}
 function modal(name,fields,action,fn){$('heading').textContent=name;$('fields').innerHTML=fields;$('error').textContent='';$('submit').textContent=action;submit=fn;dialog.showModal()}
-function input(name,title,value='',type='text'){return '<label>'+e(title)+'<input required maxlength="60" '+(type==='number'?'min="0" max="99" ':'')+'type="'+type+'" name="'+name+'" value="'+e(value)+'"></label>'}
+function input(name,title,value='',type='text'){return '<label>'+e(title)+'<input required maxlength="60" '+(type==='number'?'inputmode="numeric" pattern="[0-9]*" min="0" max="99" ':'')+'type="'+type+'" name="'+name+'" value="'+e(value)+'"></label>'}
 function select(name,title,values,value){return '<label>'+title+'<select name="'+name+'">'+values.map(([v,l])=>'<option value="'+e(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+e(l)+'</option>').join('')+'</select></label>'}
 function setup(isEdit,initial){const v=isEdit?t:{name:'',format:formats[initial]||formats[0]};
  const rules=!isEdit||t.phase==='Registration';
@@ -40,7 +40,14 @@ async function share(m){
 }
 app.onclick=async ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  try{if(a==='create'||a==='settings')setup(a==='settings',Number(v));
- if(a==='invite'){try{await navigator.clipboard.writeText(location.href);msg('Invite link copied')}catch{modal('Tournament invite',input('link','Copy this link',location.href),'Done',async()=>{})}}
+ if(a==='invite'){
+   if(navigator.share){
+     try{await navigator.share({title:t.name+' · MatchFeed',url:location.href});return}
+     catch(err){if(err.name==='AbortError')return}
+   }
+   try{await navigator.clipboard.writeText(location.href);msg('Invite link copied')}
+   catch{modal('Tournament invite','<label>Copy this invite link<input readonly type="url" name="link" value="'+e(location.href)+'"></label>','Done',async()=>{});form.elements.link.select()}
+ }
  if(a==='tab'){tab=v;room()}
  if(a==='team'||a==='join'){const x=t.teams.find(z=>z.id===+v)||{};modal(a==='team'?'Edit team':'Register your team',input('player','Player name',x.player)+input('team','Team name',x.team),a==='join'?'Register':'Save changes',p=>change(a,{...p,id:+v}))}
  if(a==='start')modal('Start tournament?','<p>Registration will close and fixtures will be generated for '+t.teams.length+' teams.</p>','Start tournament',async()=>{await change('start',{});tab='Fixtures';room()});
