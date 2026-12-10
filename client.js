@@ -1,4 +1,4 @@
-import { formats, table } from './engine.mjs';
+import { formats, table, bracketView } from './engine.mjs';
 import { onlineRequest } from './pages-api.js';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('dialog'), form=$('form');
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,17 +14,31 @@ const title=s=>'<div class="section"><h2>'+e(s)+'</h2></div>';
 function home(){app.innerHTML=hero('eFootball competition manager','Tournament hub','Create a competition, invite your squad and track every result.',btn('+ Create tournament','create','primary'))+title('Tournament formats')+'<div class="cards">'+formats.map((f,i)=>'<button class="card" data-act="create" data-v="'+i+'"><span class="glyph" aria-hidden="true">'+icons[i]+'</span><h3>'+e(f)+'</h3><p>'+info[i]+'</p></button>').join('')+'</div>'+title('Your tournaments')+'<div class="panel">'+(Object.entries(saved).reverse().map(([k,v])=>'<div class="row"><a class="name" href="?t='+encodeURIComponent(k)+'">'+e(v.name)+'</a></div>').join('')||'<p>Your hosted and recently opened tournaments will appear here.</p>')+'</div>'}
 const teamName=n=>t.teams.find(x=>x.id===n)?.team||'Bye';
 function standings(ids){return '<table><thead><tr>'+['#','Team','P','W','D','L','GF','GA','GD','Pts'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+table(t,ids).map((r,i)=>'<tr>'+[i+1,teamName(r.id),r.p,r.w,r.d,r.l,r.gf,r.ga,r.gf-r.ga,r.pts].map(x=>'<td>'+e(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function renderBracket(){
+  const rounds=bracketView(t);
+  if(!rounds.length) return '<p>'+ (t.phase==='Registration'?'The draw opens when the knockout fixtures are set.':'The knockout draw opens once the qualifiers are decided.')+'</p>';
+  function tie(card){
+    const row=(id,i)=>'<div class="br-team'+(id!=null && id===card.winner?' advanced':'')+'"><span>'+e(id!=null?teamName(id):card.bye?'Bye':'To be decided')+'</span><b>'+(card.goals?.[i]??'–')+'</b></div>';
+    const detail=card.bye?'Automatic advance':card.shootout?'Won on penalties':card.legs===2?'Aggregate · '+card.played+'/2 legs':'';
+    return '<article class="tie">'+row(card.a,0)+row(card.b,1)+(detail?'<small>'+detail+'</small>':'')+'</article>';
+  }
+  return '<div class="draw" tabindex="0" aria-label="Knockout bracket">'+rounds.map((round,i)=>'<section class="round"><h3>'+e(round.title)+'</h3><div class="pairings">'+round.cards.map((card,j)=>'<div class="branch '+(i<rounds.length-1 && round.title!=='Playoffs'?(j%2?'lower':'upper'):'')+'">'+tie(card)+'</div>').join('')+'</div></section>').join('')+'</div>';
+}
 function room(){
+ const previousDrawScroll=document.querySelector('.draw')?.scrollLeft || 0;
  const open=t.phase==='Registration', tabs=['Teams','Standings','Fixtures','Results'];
+ if(t.format!=='League') tabs.push('Bracket');
  const acts=btn('Share invite link','invite','primary')+(open?btn('Register team','join'):'');
  let content='';
+ if(tab==='Bracket') content=renderBracket();
  if(tab==='Teams')content=t.teams.map(x=>'<div class="line row"><div><strong>'+e(x.team)+'</strong><br><small>'+e(x.player)+'</small></div>'+(host?btn('Edit','team','',x.id):'')+'</div>').join('')||'<p>No teams yet. Register your team or share the invite link.</p>';
  if(tab==='Standings')content=open?'<p>The table opens when the host starts the tournament.</p>':t.format==='Knockout'?'<p>Follow the knockout rounds in Fixtures and Results.</p>':(t.pools.length?t.pools.map((p,i)=>'<h3>Group '+String.fromCharCode(65+i)+'</h3>'+standings(p)).join(''):standings())+'<small>Ranked by points, goal difference, goals scored, then registration order.</small>';
  if(['Fixtures','Results'].includes(tab))content=t.matches.filter(m=>Boolean(m.score)===(tab==='Results')).map(m=>'<article class="row"><span class="tag">'+e(m.stage)+(m.leg===2?' · Leg 2':'')+'</span><div class="fixture"><b>'+e(teamName(m.a))+'</b><span class="result">'+(m.score?m.score.join(' – '):'vs')+'</span><b>'+e(teamName(m.b))+'</b></div>'+(m.winner&&m.score?'<small>Shootout selection · '+e(teamName(m.winner))+'</small>':'')+'<div class="actions">'+(host?btn(m.score?'Edit score':'Enter score','score','',m.id):'')+(m.score?btn('Share scorecard','share','',m.id):'')+'</div></article>').join('')||'<p>'+(tab==='Results'?'Completed matches will appear here.':open?'Fixtures are generated when registration closes.':'All scheduled matches are complete.')+'</p>';
  app.innerHTML='<a class="crumb" href="./">Tournament hub</a>'+hero(t.format+' / '+t.phase,t.name,t.champion?'Champion · '+teamName(t.champion):t.teams.length+' registered teams',acts)+(host?'<div class="actions section">'+btn('Tournament settings','settings')+(open?btn('Start tournament','start'):'')+'</div>':'')+'<nav class="tabs">'+tabs.map(x=>btn(x,'tab',x===tab?'active':'',x)).join('')+'</nav><section class="panel">'+content+'</section>'
+ const draw=document.querySelector('.draw'); if(draw) draw.scrollLeft=previousDrawScroll;
 }
 async function request(path,data){if(onlineRequest)return onlineRequest(path,data,host);const res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':host?'Bearer '+host:''},body:data?JSON.stringify(data):undefined,cache:'no-store'});const r=await res.json();if(!res.ok)throw Error(r.error||'Request failed');return r}
-async function refresh(){const next=await request(id);if(!t||next.rev>=t.rev){t=next;saved[id]={...saved[id],name:t.name};localStorage[roomsKey]=JSON.stringify(saved);room()}}
+async function refresh(){const next=await request(id);if(!t||next.rev>t.rev){t=next;saved[id]={...saved[id],name:t.name};localStorage[roomsKey]=JSON.stringify(saved);room()}}
 async function change(op,data){const rev=t.rev;try{t=await request(id,{...data,op,rev});room()}catch(err){await refresh();throw err}}
 function modal(name,fields,action,fn){$('heading').textContent=name;$('fields').innerHTML=fields;$('error').textContent='';$('submit').textContent=action;submit=fn;dialog.showModal()}
 function input(name,title,value='',type='text'){return '<label>'+e(title)+'<input required maxlength="60" '+(type==='number'?'inputmode="numeric" pattern="[0-9]*" min="0" max="99" ':'')+'type="'+type+'" name="'+name+'" value="'+e(value)+'"></label>'}
