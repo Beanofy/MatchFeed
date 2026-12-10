@@ -2,7 +2,13 @@
 
 MatchFeed is a mobile-friendly tournament scoreboard for eFootball (PES). A host creates a tournament and shares its invite link. Players open the link, enter their player and team names, and follow the competition from their phones.
 
-## Run it
+## GitHub Pages
+
+The repository root is the website. In **Settings → Pages**, select **Deploy from a branch**, then **main** and **/(root)**. The project URL is https://beanofy.github.io/MatchFeed/. Once connected, friends can open invite links from different networks while the host computer is off.
+
+The hosted version reads its public Supabase project URL and publishable key from `pages-config.js`. Its database functions are defined in `supabase/migrations/001_matchfeed.sql`. Apply the migration to the dedicated database before configuring the frontend. Host keys stay in the creating browser. Share the tournament invite URL with players.
+
+## Run locally
 
 Use Node.js 24 or newer. The app uses built-in Node modules and SQLite, so there are no packages to install.
 
